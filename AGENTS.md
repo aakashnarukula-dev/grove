@@ -1,3 +1,3 @@
 # Grove
 
-Grove is a native macOS folder graph. Read [Build and run](README.md) and the [project guide](CLAUDE.md). Install Apple Command Line Tools, run `./build.sh` and open `build/Grove.app`. Check a synthetic folder in the app before inspecting a private folder. Use the README for release installation options.
+Grove is a native macOS folder graph. Start with [Build and run](README.md) and [project notes](CLAUDE.md). With the Apple Command Line Tools on macOS 13 or later, run `./build.sh` from the root. Open `build/Grove.app`, or use `./build.sh --open` to build and launch it. Verify graph navigation and folder updates with a temporary folder.

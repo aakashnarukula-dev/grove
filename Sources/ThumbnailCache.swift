@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 /// Everything is keyed on (path, modification time) so a file changing on disk
 /// invalidates automatically without a manual purge.
 /// `@unchecked Sendable`: `NSCache` is thread-safe, the `queue` is immutable, and
-/// `inFlight` is only ever mutated on the main thread (the public entry points and
+/// `pending` is only ever mutated on the main thread (the public entry points and
 /// every completion hop back to `DispatchQueue.main`). Safe to pass into the
 /// background decode closures.
 final class ThumbnailCache: @unchecked Sendable {
@@ -33,9 +33,8 @@ final class ThumbnailCache: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.grove.thumbnails",
                                       qos: .userInitiated, attributes: .concurrent)
 
-    /// In-flight guard so panning back and forth over a tile doesn't enqueue the
-    /// same decode twice. Touched only on the main thread.
-    private var inFlight: Set<String> = []
+    /// One decode serves every view waiting for the same thumbnail.
+    private var pending: [String: [(NSImage) -> Void]] = [:]
 
     // MARK: - Cache key
 
@@ -59,18 +58,21 @@ final class ThumbnailCache: @unchecked Sendable {
         let k = key(for: url)
         if let hit = cache.object(forKey: k) { completion(hit); return }
         let token = k as String
-        if inFlight.contains(token) { return }   // already loading; its completion will publish
-        inFlight.insert(token)
+        if pending[token] != nil {
+            pending[token]?.append(completion)
+            return
+        }
+        pending[token] = [completion]
 
         let target = url
         queue.async { [weak self] in
             let image = Self.makeThumbnail(url: target, maxPixel: Self.thumbMaxPixel)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                self.inFlight.remove(token)
+                let completions = self.pending.removeValue(forKey: token) ?? []
                 guard let image else { return }
                 self.cache.setObject(image, forKey: token as NSString)
-                completion(image)
+                completions.forEach { $0(image) }
             }
         }
     }

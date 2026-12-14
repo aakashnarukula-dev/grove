@@ -62,9 +62,13 @@ final class FolderStore: ObservableObject {
     // MARK: - Safety
 
     func isWithinRoot(_ url: URL) -> Bool {
-        let r = root.standardizedFileURL.path
-        let p = url.standardizedFileURL.path
-        return p == r || p.hasPrefix(r + "/")
+        func contains(_ path: String, in base: String) -> Bool {
+            path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
+        }
+        let candidate = url.standardizedFileURL
+        return contains(candidate.path, in: root.path) &&
+            contains(candidate.resolvingSymlinksInPath().path,
+                     in: root.resolvingSymlinksInPath().path)
     }
 
     // MARK: - Reading
@@ -87,7 +91,7 @@ final class FolderStore: ObservableObject {
                 includingPropertiesForKeys: [.isDirectoryKey],
                 options: [.skipsHiddenFiles])
             var result: [FolderItem] = []
-            for url in contents {
+            for url in contents where isWithinRoot(url) {
                 let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
                 let c = isDir ? Self.counts(url) : (subfolders: 0, pictures: 0)
                 result.append(FolderItem(
@@ -114,7 +118,7 @@ final class FolderStore: ObservableObject {
                 at: dir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
         else { return [] }
         var result: [FolderItem] = []
-        for url in contents {
+        for url in contents where isWithinRoot(url) {
             let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
             let c = isDir ? Self.counts(url) : (subfolders: 0, pictures: 0)
             result.append(FolderItem(

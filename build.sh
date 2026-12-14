@@ -15,6 +15,15 @@ BUNDLE_ID="com.grove.app"
 # Build for whatever architecture this Mac is (arm64 or x86_64).
 ARCH="$(uname -m)"
 TARGET="${ARCH}-apple-macosx13.0"
+SDK="${SDKROOT:-}"
+if [[ -z "$SDK" ]]; then
+  CLT_SDK="$(xcode-select -p)/SDKs/MacOSX26.5.sdk"
+  if [[ -d "$CLT_SDK" ]]; then
+    SDK="$CLT_SDK"
+  else
+    SDK="$(xcrun --sdk macosx --show-sdk-path)"
+  fi
+fi
 
 echo "── Building Grove (${ARCH}) ───────────────────────────────"
 rm -rf "$BUILD"
@@ -22,6 +31,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 echo "→ compiling Swift sources"
 swiftc -O \
+  -sdk "$SDK" \
   -target "$TARGET" \
   -o "$APP/Contents/MacOS/$BIN" \
   "$HERE"/Sources/*.swift

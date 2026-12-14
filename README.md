@@ -29,11 +29,13 @@ drag-to-move, rename, and move-to-trash.
   window, or reopen a recent one. Grove remembers the last folder you had open.
 - **Live mirror** — the view re-reads the folder every couple of seconds, so
   changes on disk show up on their own.
+- Image previews share thumbnail decoding. The graph, inspector and lightbox can
+  all receive the thumbnail when they open the same image together.
 
 ## Safety
 
-- Every read, rename, move, and delete is **path-checked to be inside the folder
-  you opened** — Grove never reaches outside your chosen root.
+- Folder navigation and file operations check the selected root before use.
+  Grove skips symbolic links that resolve outside the opened folder.
 - **Delete = Move to Trash** (recoverable), never a permanent unlink.
 - Grove stores no data of its own beyond your recent-folders list; the folder on
   disk is the single source of truth.
@@ -58,6 +60,8 @@ Intel Macs.
 - macOS 13 (Ventura) or later
 - To build from source: the Swift toolchain (bundled with the Xcode Command Line
   Tools — `xcode-select --install`)
+- With Command Line Tools that include the macOS 26.5 SDK, the build script selects
+  that SDK for SwiftUI. Set `SDKROOT` to use another installed SDK.
 
 ## Build & run
 
